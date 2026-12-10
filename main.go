@@ -13,7 +13,7 @@ _ "github.com/lib/pq"
 
 type Food struct {
 ID          int    `json:"id"`
-Name        string `json:"name"`
+Name        string `json:"Name"`
 Price       float64 `json:"price"`
 Description string `json:"description"`
 }
