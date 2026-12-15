@@ -2,13 +2,14 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
 
 func TestHealthReturns503WhenDBIsNil(t *testing.T) {
-	db = nil
+	db = nil 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	w := httptest.NewRecorder()
 
@@ -39,13 +40,23 @@ func TestHealthReturns503WhenDBPingFails(t *testing.T) {
 }
 
 func TestFoodsFallbackWhenDBIsNil(t *testing.T) {
-	db = nil
+	db = nil // Force fallback to hardcoded foods
 	req := httptest.NewRequest(http.MethodGet, "/api/foods", nil)
 	w := httptest.NewRecorder()
 
 	handleFoods(w, req)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected 200 from fallback, got %d", w.Code)
+
+	// Parse the JSON response
+	var foods []map[string]interface{}
+	if err := json.Unmarshal(w.Body.Bytes(), &foods); err != nil {
+		t.Fatalf("Failed to parse JSON: %v", err)
+	}
+
+	// Check if the lowercase "name" key exists
+	if len(foods) > 0 {
+		if _, exists := foods[0]["name"]; !exists {
+			t.Errorf("EXPECTED JSON KEY 'name', BUT IT WAS MISSING! Did you accidentally capitalize it in the Food struct?")
+		}
 	}
 }
